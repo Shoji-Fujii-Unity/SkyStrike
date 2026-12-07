@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0a1420" />
+  <link rel="icon" href="data:," />
+  <title>SKY STRIKE — 3D 地上制圧作戦</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="scene-canvas"></canvas>
+    <div id="flash"></div>
+    <div id="damage-vignette"></div>
+    <div id="vignette"></div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left hud-box">
+        <div class="hud-line"><span data-i18n="stage">STAGE</span> <b id="hud-stage">1</b> <span id="hud-stage-name"></span></div>
+        <div class="hud-line big"><span data-i18n="score">SCORE</span> <b id="hud-score">0</b></div>
+        <div class="hud-line"><span data-i18n="wave">WAVE</span> <b id="hud-wave">1</b> &nbsp; <span data-i18n="kills">KILLS</span> <b id="hud-kills">0</b></div>
+      </div>
+      <div class="hud-right hud-box">
+        <div class="hud-line">
+          <span data-i18n="lives">LIVES</span>
+          <span id="hud-lives-pips" class="pips life-pips"></span>
+          <b id="hud-lives">3</b>
+        </div>
+        <div class="hud-line">
+          <span data-i18n="bombs">BOMBS</span>
+          <span id="hud-bombs-pips" class="pips bomb-pips"></span>
+          <b id="hud-bombs">2</b>
+        </div>
+        <div class="hud-line"><span data-i18n="weapon">WEAPON</span> <b id="hud-weapon">1</b></div>
+        <div id="hud-buffs" class="hidden">
+          <div id="buff-spread" class="buff-row hidden">
+            <span class="buff-tag spread">SPD</span>
+            <div class="buff-track"><div id="buff-spread-fill" class="buff-fill spread"></div></div>
+          </div>
+          <div id="buff-rapid" class="buff-row hidden">
+            <span class="buff-tag rapid">RPD</span>
+            <div class="buff-track"><div id="buff-rapid-fill" class="buff-fill rapid"></div></div>
+          </div>
+        </div>
+        <div class="hud-line"><span data-i18n="time">TIME</span> <b id="hud-time">0:00</b></div>
+      </div>
+      <div id="boss-bar" class="hidden">
+        <div class="boss-label"><span class="boss-tag" data-i18n="boss">BOSS</span> <span id="boss-name"></span></div>
+        <div class="boss-track"><div id="boss-fill"></div></div>
+      </div>
+      <div id="toast" class="hidden"></div>
+      <button id="btn-pause" class="icon-btn" aria-label="Pause">II</button>
+    </div>
+
+    <div id="banner" class="hidden"></div>
+
+    <!-- Touch controls -->
+    <div id="touch-ui" class="hidden">
+      <div id="joystick-zone"><div id="joystick-base"><div id="joystick-thumb"></div></div></div>
+      <div class="touch-buttons">
+        <button id="touch-bomb" class="touch-btn bomb">BOMB</button>
+        <button id="touch-fire" class="touch-btn fire" data-i18n="controlFire">Fire</button>
+      </div>
+    </div>
+
+    <!-- TITLE -->
+    <section id="screen-title" class="screen center">
+      <div class="panel title-panel">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 40" width="56" height="35">
+            <path d="M32 2 L37 15 L60 27 L60 31 L37 25 L35 34 L43 38 L43 40 L32 37 L21 40 L21 38 L29 34 L27 25 L4 31 L4 27 L27 15 Z" fill="currentColor"/>
+          </svg>
+        </div>
+        <h1 data-i18n="appTitle">SKY STRIKE</h1>
+        <p class="subtitle" data-i18n="subtitle">3D GROUND ASSAULT</p>
+        <p class="tagline" data-i18n="tagline"></p>
+        <div class="btn-col">
+          <button id="btn-start" class="primary" data-i18n="start">START MISSION</button>
+          <button id="btn-stages" data-i18n="stageSelect">STAGE SELECT</button>
+          <button id="btn-howto" data-i18n="howTo">HOW TO PLAY</button>
+          <button id="btn-settings" data-i18n="settings">SETTINGS</button>
+        </div>
+        <div class="title-foot">
+          <span data-i18n="hiScore">HIGH SCORE</span>: <b id="title-hiscore">0</b>
+          &nbsp;·&nbsp; <button id="btn-lang-title" class="link-btn">日本語</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE SELECT -->
+    <section id="screen-stages" class="screen hidden">
+      <div class="panel wide">
+        <div class="panel-head">
+          <h2 data-i18n="stageSelect">STAGE SELECT</h2>
+          <button class="back-btn" data-back="screen-title" data-i18n="back">BACK</button>
+        </div>
+        <div id="stage-grid"></div>
+        <p class="note" data-i18n="weaponHint"></p>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="screen-settings" class="screen hidden">
+      <div class="panel wide">
+        <div class="panel-head">
+          <h2 data-i18n="settings">SETTINGS</h2>
+          <button class="back-btn" data-back="screen-title" data-i18n="back">BACK</button>
+        </div>
+        <div class="settings-grid">
+          <div class="setting-row">
+            <label data-i18n="language">LANGUAGE</label>
+            <div id="lang-buttons" class="chip-row">
+              <button data-lang="ja">日本語</button><button data-lang="en">English</button>
+              <button data-lang="zh">中文</button><button data-lang="es">Español</button>
+              <button data-lang="ko">한국어</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label data-i18n="sound">SOUND</label>
+            <div class="chip-row"><button id="btn-sound"></button><button id="btn-music"></button></div>
+          </div>
+          <div class="setting-row">
+            <label data-i18n="quality">GRAPHICS</label>
+            <div class="chip-row">
+              <button data-quality="auto" data-i18n="auto">AUTO</button>
+              <button data-quality="low" data-i18n="low">LOW</button>
+              <button data-quality="high" data-i18n="high">HIGH</button>
+            </div>
+          </div>
+          <div class="setting-row save-info">
+            <label data-i18n="saveData">SAVE DATA</label>
+            <div>
+              <div><span data-i18n="hiScore">HIGH SCORE</span>: <b id="set-hiscore">0</b></div>
+              <div><span data-i18n="maxStage">STAGES UNLOCKED</span>: <b id="set-stage">1</b></div>
+              <div><span data-i18n="totalKills">TOTAL KILLS</span>: <b id="set-kills">0</b></div>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label></label>
+            <div class="chip-row">
+              <button id="btn-reset" class="danger" data-i18n="resetData">RESET SAVE DATA</button>
+              <div id="reset-confirm" class="hidden">
+                <span data-i18n="resetConfirm">Delete all saved progress?</span>
+                <button id="btn-reset-yes" class="danger" data-i18n="yes">YES</button>
+                <button id="btn-reset-no" data-i18n="no">NO</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note" data-i18n="credits"></p>
+      </div>
+    </section>
+
+    <!-- HOW TO PLAY -->
+    <section id="screen-howto" class="screen hidden">
+      <div class="panel wide">
+        <div class="panel-head">
+          <h2 data-i18n="howTo">HOW TO PLAY</h2>
+          <button class="back-btn" data-back="screen-title" data-i18n="back">BACK</button>
+        </div>
+        <div class="howto-grid">
+          <div class="howto-card">
+            <h3 data-i18n="keyboard">Keyboard / Mouse</h3>
+            <p><span data-i18n="controlMove">Move</span>: <b data-i18n="keysMove"></b></p>
+            <p><span data-i18n="controlFire">Fire</span>: <b data-i18n="keysFire"></b></p>
+            <p><span data-i18n="controlBomb">Bomb</span>: <b data-i18n="keysBomb"></b></p>
+            <p><span data-i18n="controlPause">Pause</span>: <b data-i18n="keysPause"></b></p>
+          </div>
+          <div class="howto-card">
+            <h3 data-i18n="gamepad">Gamepad</h3>
+            <p><span data-i18n="controlMove">Move</span>: <b data-i18n="padMove"></b></p>
+            <p><span data-i18n="controlFire">Fire</span>: <b data-i18n="padFire"></b></p>
+            <p><span data-i18n="controlBomb">Bomb</span>: <b data-i18n="padBomb"></b></p>
+            <p><span data-i18n="controlPause">Pause</span>: <b data-i18n="padPause"></b></p>
+          </div>
+          <div class="howto-card">
+            <h3 data-i18n="touch">Touch screen</h3>
+            <p><span data-i18n="controlMove">Move</span>: <b data-i18n="touchMove"></b></p>
+            <p><span data-i18n="controlFire">Fire</span>: <b data-i18n="touchFire"></b></p>
+            <p><span data-i18n="controlBomb">Bomb</span>: <b data-i18n="touchBomb"></b></p>
+            <p><span data-i18n="controlPause">Pause</span>: <b data-i18n="touchPause"></b></p>
+          </div>
+        </div>
+        <p class="note" data-i18n="weaponHint"></p>
+      </div>
+    </section>
+
+    <!-- PAUSE -->
+    <section id="screen-pause" class="screen center hidden">
+      <div class="panel small">
+        <h2 data-i18n="pause">PAUSED</h2>
+        <div class="btn-col">
+          <button id="btn-resume" class="primary" data-i18n="resume">RESUME</button>
+          <button id="btn-pause-restart" data-i18n="restart">RESTART</button>
+          <button id="btn-pause-quit" data-i18n="quit">QUIT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT -->
+    <section id="screen-result" class="screen center hidden">
+      <div class="panel small result-panel">
+        <h2 id="result-title">STAGE CLEAR</h2>
+        <div class="result-grid">
+          <div><span data-i18n="score">SCORE</span></div><div><b id="result-score">0</b></div>
+          <div><span data-i18n="kills">KILLS</span></div><div><b id="result-kills">0</b></div>
+          <div><span data-i18n="time">TIME</span></div><div><b id="result-time">0:00</b></div>
+          <div><span data-i18n="rank">RANK</span></div><div><b id="result-rank" class="rank-badge">A</b></div>
+        </div>
+        <div id="result-extra"></div>
+        <div class="btn-col">
+          <button id="btn-next" class="primary hidden" data-i18n="nextStage">NEXT STAGE</button>
+          <button id="btn-result-retry" data-i18n="retry">RETRY</button>
+          <button id="btn-result-stages" data-i18n="stageSelect">STAGE SELECT</button>
+          <button id="btn-result-menu" data-i18n="menu">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROTATE HINT -->
+    <div id="rotate-hint" class="hidden">
+      <div class="rotate-icon">▭</div>
+      <h2 data-i18n="rotateTitle">ROTATE YOUR DEVICE</h2>
+      <p data-i18n="rotateBody">Play in landscape mode.</p>
+    </div>
+  </div>
+
+  <script src="lib/three.min.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/visuals.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
